@@ -1,0 +1,10 @@
+CITY HOSPITAL - PATIENT RECORD (SAMPLE DATA, FICTIONAL)
+-------------------------------------------------------
+Patient ID   : P-102938
+Name         : Test Patient
+Age / Sex    : 45 / F
+Ward         : Cardiology, Bed 12
+Diagnosis    : Hypertension (sample)
+Medication   : Amlodipine 5 mg once daily (sample)
+Doctor       : Dr. A. Sharma
+Notes        : This file is sample data used to demonstrate AES-256 file locking.
