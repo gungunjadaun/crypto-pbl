@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediVault · AES-256 File Locker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<header class="hero">
+  <nav class="nav">
+    <div class="brand">
+      <span class="logo">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 1 3 5v6c0 5.5 3.8 10.7 9 12 5.2-1.3 9-6.5 9-12V5l-9-4Zm-1 6h2v4h4v2h-4v4h-2v-4H7v-2h4V7Z"/></svg>
+      </span>
+      MediVault
+    </div>
+    <div class="nav-tag">PBA 2 · Cryptography &amp; Network Security</div>
+  </nav>
+
+  <div class="hero-body">
+    <div class="pill"><span class="dot"></span> AES-256-GCM · PBKDF2-SHA256 · 200,000 iterations</div>
+    <h1>Lock hospital patient files<br><span>with AES-256 encryption.</span></h1>
+    <p>Upload a PDF, image or document and choose a password. You get back an encrypted <code>.locked</code> file,
+       and only the same password can unlock it. Files are processed in memory and never stored.</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="lock">
+      <svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z"/></svg> Lock file
+    </button>
+    <button class="tab" data-tab="unlock">
+      <svg viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 9.9-1M5 10h14v11H5z"/></svg> Unlock file
+    </button>
+    <button class="tab" data-tab="compare">
+      <svg viewBox="0 0 24 24"><path d="M3 5h8v14H3zM13 5h8v14h-8z"/></svg> ECB vs CBC
+    </button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============================ LOCK ============================ -->
+  <section class="panel active" id="lock">
+    <div class="grid">
+      <form class="card" id="lock-form">
+        <h2>Encrypt a file</h2>
+        <p class="sub">Any file type: PDF, JPG, DOCX, TXT…</p>
+
+        <label class="drop" id="lock-drop">
+          <input type="file" name="file" id="lock-file" hidden>
+          <div class="drop-icon">⇪</div>
+          <div class="drop-text"><b>Drop a file here</b> or click to browse</div>
+          <div class="drop-file" id="lock-file-name"></div>
+        </label>
+
+        <div class="field">
+          <label for="lock-pw">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="lock-pw" placeholder="At least 4 characters" autocomplete="new-password">
+            <button type="button" class="eye" data-for="lock-pw">show</button>
+          </div>
+          <div class="meter"><span id="pw-meter"></span></div>
+          <div class="hint" id="pw-label">Password strength</div>
+        </div>
+
+        <div class="field">
+          <label for="lock-pw2">Confirm password</label>
+          <input type="password" id="lock-pw2" placeholder="Type it again" autocomplete="new-password">
+        </div>
+
+        <button class="btn primary" type="submit" id="lock-btn">
+          <span>Lock file with AES-256</span>
+        </button>
+        <a class="sample" href="/samples/patient_record.txt">Download a sample patient record to try ↓</a>
+      </form>
+
+      <div class="card result" id="lock-result">
+        <div class="empty">
+          <div class="empty-icon">🔒</div>
+          <p>Your encrypted file and its details will appear here.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================== UNLOCK =========================== -->
+  <section class="panel" id="unlock">
+    <div class="grid">
+      <form class="card" id="unlock-form">
+        <h2>Decrypt a file</h2>
+        <p class="sub">Upload a <code>.locked</code> file and enter its password.</p>
+
+        <label class="drop" id="unlock-drop">
+          <input type="file" name="file" id="unlock-file" accept=".locked" hidden>
+          <div class="drop-icon">⇪</div>
+          <div class="drop-text"><b>Drop a .locked file</b> or click to browse</div>
+          <div class="drop-file" id="unlock-file-name"></div>
+        </label>
+
+        <div class="field">
+          <label for="unlock-pw">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="unlock-pw" placeholder="The password used to lock it" autocomplete="current-password">
+            <button type="button" class="eye" data-for="unlock-pw">show</button>
+          </div>
+        </div>
+
+        <button class="btn primary" type="submit" id="unlock-btn"><span>Unlock file</span></button>
+      </form>
+
+      <div class="card result" id="unlock-result">
+        <div class="empty">
+          <div class="empty-icon">🔓</div>
+          <p>The restored file will appear here. A wrong password is rejected by the GCM authentication tag.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================= ECB vs CBC ========================= -->
+  <section class="panel" id="compare">
+    <div class="card wide">
+      <div class="compare-head">
+        <div>
+          <h2>Why the cipher mode matters: ECB vs CBC</h2>
+          <p class="sub">The same image is encrypted with AES using the <b>same key</b>, once in ECB mode and once in CBC mode.</p>
+        </div>
+        <form id="compare-form" class="compare-actions">
+          <label class="btn ghost">
+            <input type="file" id="compare-file" accept="image/*" hidden>
+            <span id="compare-file-label">Choose your own image</span>
+          </label>
+          <button class="btn primary" type="submit" id="compare-btn"><span>Encrypt both ways</span></button>
+        </form>
+      </div>
+
+      <div class="trio">
+        <figure><div class="frame" id="img-original"><span>Original</span></div><figcaption>Original image</figcaption></figure>
+        <figure><div class="frame" id="img-ecb"><span>ECB</span></div><figcaption class="bad">AES-ECB <em>pattern leaks</em></figcaption></figure>
+        <figure><div class="frame" id="img-cbc"><span>CBC</span></div><figcaption class="good">AES-CBC <em>looks random</em></figcaption></figure>
+      </div>
+
+      <div class="stats" id="compare-stats"></div>
+
+      <div class="explain">
+        <div>
+          <h3>ECB: Electronic Codebook</h3>
+          <p>Every 16-byte block is encrypted on its own. Identical plaintext blocks give identical ciphertext blocks,
+             so large areas of one colour stay the same and the outline of the picture is still visible.</p>
+          <code class="formula">C<sub>i</sub> = E<sub>K</sub>(P<sub>i</sub>)</code>
+        </div>
+        <div>
+          <h3>CBC: Cipher Block Chaining</h3>
+          <p>Each block is XORed with the previous ciphertext block before encryption, starting from a random IV.
+             Identical blocks now encrypt differently, so the output looks like noise.</p>
+          <code class="formula">C<sub>i</sub> = E<sub>K</sub>(P<sub>i</sub> ⊕ C<sub>i−1</sub>), C<sub>0</sub> = IV</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= HOW IT WORKS ======================== -->
+  <section class="how">
+    <h2>How locking works</h2>
+    <div class="flow">
+      <div class="step"><b>1</b><h4>Password + salt</h4><p>A random 16-byte salt is generated for every file.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>2</b><h4>PBKDF2-SHA256</h4><p>200,000 rounds stretch the password into a 256-bit key.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>3</b><h4>AES-256-GCM</h4><p>The file and its name are encrypted with a random 12-byte nonce.</p></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>4</b><h4>.locked file</h4><p><code>MAGIC | salt | nonce | tag | ciphertext</code></p></div>
+    </div>
+  </section>
+</main>
+
+<footer>MediVault · AES File Encryption Locker · Python, Flask, PyCryptodome</footer>
+
+<div class="toast" id="toast"></div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
